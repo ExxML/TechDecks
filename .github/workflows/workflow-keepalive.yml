@@ -5,24 +5,19 @@ name: Workflow keep-alive
 # the Supabase project it protects would pause a week later with no warning from
 # either side.
 #
-# This repo is private today, where the policy does not apply, so most runs will
-# do nothing. It exists because the failure is silent and only shows up once the
-# repo goes public — cheaper to carry than to remember at the point of flipping.
-#
 # An empty commit to the default branch is what resets the timer; releases, tags,
 # issues and PR comments are all reported not to count.
 on:
   schedule:
-    # Every 50 days' worth of runs — cron cannot express that, so this fires on
-    # the 1st at 04:00 UTC and the job decides whether a commit is actually due.
-    - cron: '0 4 1 * *'
+    # Checks every Monday at 04:00 UTC; the job decides whether a commit is due.
+    - cron: '0 4 * * 1'
   workflow_dispatch:
 
 # Pushing to the default branch needs write access to repo contents.
 permissions:
   contents: write
 
-# A manual dispatch racing the monthly run would push two commits to the same ref.
+# A manual dispatch racing the scheduled run would push two commits to the same ref.
 concurrency:
   group: workflow-keepalive
   cancel-in-progress: false
@@ -40,9 +35,9 @@ jobs:
 
       - name: Push an empty commit if the repo has gone quiet
         env:
-          # 50 leaves 10 days of margin against the 60-day cutoff, so one skipped
-          # or delayed monthly run cannot let the window lapse.
-          MAX_IDLE_DAYS: '50'
+          # With weekly checks, idle time peaks around 36 days, so several delayed
+          # or skipped runs still fit inside the 60-day cutoff.
+          MAX_IDLE_DAYS: '30'
         run: |
           set -euo pipefail
 
